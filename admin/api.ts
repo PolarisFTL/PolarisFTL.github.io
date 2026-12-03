@@ -5,9 +5,14 @@ export interface WorkspaceContent {
   revision: string;
 }
 
+export type PublishAuthentication =
+  | { mode: "local" }
+  | { mode: "token"; token: string };
+
 export interface PublishPlan {
   repository: string;
   branch: string;
+  login?: string;
   baseSha: string;
   snapshot: string;
   files: { path: string; kind: "add" | "update" }[];
@@ -26,22 +31,22 @@ export interface PublishResult {
 export async function request<T>(path: string, options?: {
   method: "PUT" | "POST";
   body: object;
-  token?: string;
+  authentication?: PublishAuthentication;
 }): Promise<T> {
   const headers = new Headers({ Accept: "application/json" });
-  if (options) {
-    headers.set("Content-Type", "application/json");
-    if (options.token) headers.set("Authorization", `Bearer ${options.token}`);
-  }
+  const authentication = options?.authentication;
+  const body = authentication ? { ...options?.body, authMode: authentication.mode } : options?.body;
+
+  if (options) headers.set("Content-Type", "application/json");
+  if (authentication?.mode === "token") headers.set("Authorization", `Bearer ${authentication.token}`);
 
   const response = await fetch(`/api/${path}`, {
     method: options?.method ?? "GET",
-    body: options ? JSON.stringify(options.body) : undefined,
+    body: body ? JSON.stringify(body) : undefined,
     headers,
     cache: "no-store",
   });
   const data = await response.json().catch(() => null);
-
   if (!response.ok) {
     throw new Error(typeof data?.error === "string" ? data.error : "后台请求失败，请重试。");
   }

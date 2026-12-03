@@ -18,18 +18,23 @@ const managedUpload = /^(?:images\/uploads\/[a-f0-9]{64}\.(?:png|jpg|webp)|paper
 const uploadDirectories = new Set(["public/images/uploads", "public/papers/uploads"]);
 const sourceExtension = /\.(?:[cm]?js|jsx|ts|tsx|css|html|svg)$/i;
 const publicExtension = /\.(?:png|jpe?g|webp|avif|gif|svg|ico|woff2?|pdf)$/i;
+const textExtension = /\.(?:[cm]?js|jsx|ts|tsx|css|html|json|ya?ml|svg)$/i;
 const systemFolders = new Set(["node_modules", "dist", "dist-admin", "coverage", "tmp"]);
 const allowedSegment = /^[\p{L}\p{M}\p{N}_-][\p{L}\p{M}\p{N}_ .-]*$/u;
 const gitSha = /^[a-f0-9]{40}$/;
 const maxFiles = 300;
 const maxFileSize = 8 * 1024 * 1024;
 const maxTotalSize = 96 * 1024 * 1024;
+const transientNetworkErrors = new Set([
+  "ECONNREFUSED", "ECONNRESET", "EAI_AGAIN", "EHOSTUNREACH", "ENETUNREACH", "ETIMEDOUT",
+  "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_HEADERS_TIMEOUT", "UND_ERR_BODY_TIMEOUT", "UND_ERR_SOCKET",
+]);
 
 function error(status, message) {
   return Object.assign(new Error(message), { status });
 }
 
-function normalizeRepository(repository) {
+export function normalizeRepository(repository) {
   const name = typeof repository === "string" ? repository.trim() : "";
   if (!/^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9_.-]{1,100}$/.test(name) || /\/(?:\.|\.\.)$/.test(name)) {
     throw error(400, "请输入 GitHub 仓库的 owner/repository 名称。");
@@ -37,41 +42,124 @@ function normalizeRepository(repository) {
   return name;
 }
 
+function rateLimitFailure(headers) {
+  const retryAfter = headers.get("retry-after") ?? "";
+  const resetAt = headers.get("x-ratelimit-reset") ?? "";
+  let seconds = 0;
+  if (/^\d{1,8}$/.test(retryAfter)) {
+    seconds = Number(retryAfter);
+  } else if (headers.get("x-ratelimit-remaining") === "0" && /^\d{1,12}$/.test(resetAt)) {
+    seconds = Math.ceil(Number(resetAt) - Date.now() / 1000);
+  }
+  if (seconds > 0 && seconds < 60) return error(429, `GitHub API 达到请求限额。请等待 ${seconds} 秒后重试。`);
+  const wait = seconds >= 60 ? `约 ${Math.ceil(seconds / 60)} 分钟` : "至少 1 分钟";
+  return error(429, `GitHub API 达到请求限额。请等待${wait}后重试。`);
+}
+
+async function githubFailure(response, path, method, updatesWorkflow) {
+  const { status, headers } = response;
+  if (status === 401) return error(401, "GitHub 登录凭据无效或已过期。请重新登录或更新访问令牌。");
+  if (status === 429 || (status === 403 && (headers.has("retry-after") || headers.get("x-ratelimit-remaining") === "0"))) {
+    return rateLimitFailure(headers);
+  }
+  if (![403, 404, 409, 422].includes(status)) {
+    return error(502, "GitHub 暂时无法完成请求。请稍后重新预览。");
+  }
+
+  const payload = await response.json().catch(() => null);
+  const messages = [payload?.message];
+  if (Array.isArray(payload?.errors)) {
+    for (const entry of payload.errors.slice(0, 10)) {
+      messages.push(typeof entry === "string" ? entry : entry?.message, entry?.code);
+    }
+  }
+  // GitHub response content is used for classification only, never shown to the user.
+  const detail = messages.filter((message) => typeof message === "string").map((message) => message.slice(0, 1000)).join(" ");
+  const repoEndpoint = /^\/repos\/[^/]+\/[^/]+$/.test(path);
+  const refRead = path.includes("/git/ref/heads/");
+  const ssoHeader = headers.get("x-github-sso") ?? "";
+
+  if (status === 403 && /\brate limits?\b|\babuse detection\b/i.test(detail)) return rateLimitFailure(headers);
+  if (/^(?:required|partial-results)\b/i.test(ssoHeader) || /\bSAML\b|single sign-on/i.test(detail)) {
+    return error(403, "仓库所属组织要求 SAML 单点登录（SSO）。请登录该组织并按组织规则授权此凭据，再重新检查仓库。");
+  }
+  if (/\bGH00[6-8]\b|\bGH013\b|protected branch|branch protection|repository rule|ruleset|through a pull request|required status checks/i.test(detail)) {
+    return error(403, "GitHub 的分支保护或仓库规则阻止了直接提交。请查看仓库的 Settings → Rules，并按仓库要求通过 Pull Request 或满足检查后再更新默认分支。");
+  }
+  if (/(?:workflow scope|workflows? permission|workflows? write)|refus\w+[^\r\n]*\bworkflow\b/i.test(detail)) {
+    return error(403, "GitHub 拒绝更新工作流。请在令牌中授权此仓库，并启用 Workflows: Read and write。旧版令牌需要 workflow scope。");
+  }
+  if (/non-fast-forward|not a fast[- ]forward/i.test(detail)) {
+    return error(409, "GitHub 默认分支有新的提交。请重新预览后再上传。");
+  }
+  if (/git repository is empty|empty repository/i.test(detail)) {
+    return error(409, "目标仓库尚无提交。请用 README 初始化默认分支后再预览。");
+  }
+
+  if (status === 404) {
+    if (refRead) {
+      return error(404, "GitHub 未返回默认分支。请确认分支已有提交，且凭据已授权此仓库的 Contents 权限。空仓库可先用 README 初始化。");
+    }
+    if (repoEndpoint) {
+      return error(404, "GitHub 未找到仓库或隐藏了无权访问的仓库。请核对 owner/repository。若使用细粒度令牌，请选择正确的资源所有者并将此仓库加入授权范围。");
+    }
+    if (path === "/user") return error(404, "GitHub 未返回登录账号。请重新登录 GitHub 后重试。");
+    return error(404, "GitHub 未找到请求的资源，或凭据没有访问权限。请确认目标仓库授权和 Contents 权限，并重新预览。");
+  }
+  if (status === 409) return error(409, "GitHub 仓库状态发生冲突。请检查默认分支并重新预览。");
+
+  if (path === "/user") return error(status, "GitHub 无法读取当前登录账号。请重新登录 GitHub 后重试。");
+  if (method === "GET") {
+    if (repoEndpoint) {
+      return error(status, "GitHub 拒绝读取目标仓库。请确认账号有访问权限。若使用细粒度令牌，请检查资源所有者并将此仓库加入授权范围。");
+    }
+    return error(status, "GitHub 拒绝读取目标仓库。请确认账号的仓库权限，以及凭据已授权此仓库。读取代码需要 Contents: Read。");
+  }
+  const workflow = updatesWorkflow ? "本次更新工作流，还需要 Workflows: Read and write。" : "";
+  if (status === 403 || /resource not accessible|insufficient permission/i.test(detail)) {
+    return error(status, `GitHub 拒绝写入。请确认凭据已授权此仓库，并启用 Contents: Read and write。${workflow}`);
+  }
+  return error(422, `GitHub 没有接受提交请求。请检查默认分支规则和 Contents: Read and write 权限，并重新预览。${workflow}`);
+}
+
 function createClient(token) {
   if (typeof token !== "string" || !/^[A-Za-z0-9_-]{10,512}$/.test(token)) {
     throw error(400, "请输入有效的 GitHub 访问令牌。");
   }
 
-  return async function request(path, { method = "GET", body } = {}) {
+  return async function request(path, { method = "GET", body, updatesWorkflow = false } = {}) {
     let response;
-    try {
-      response = await fetch(`https://api.github.com${path}`, {
-        method,
-        redirect: "error",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: "application/vnd.github+json",
-          "Content-Type": "application/json",
-          "X-GitHub-Api-Version": "2022-11-28",
-        },
-        body: body === undefined ? undefined : JSON.stringify(body),
-        signal: AbortSignal.timeout(20_000),
-      });
-    } catch {
-      throw error(502, "暂时无法连接 GitHub。请检查网络后重试。");
-    }
-
-    if (!response.ok) {
-      switch (response.status) {
-        case 401: throw error(401, "GitHub 访问令牌无效或已过期。");
-        case 403: throw error(403, "GitHub 拒绝了请求。请检查仓库权限、分支保护或 API 请求限额。");
-        case 404: throw error(404, "GitHub 未找到目标资源，或令牌无法访问该仓库。");
-        case 409: throw error(409, "GitHub 仓库状态发生冲突。请检查默认分支并重新预览。");
-        case 422: throw error(422, "GitHub 拒绝了提交。请检查默认分支保护和工作流写入权限，并重新预览。");
-        case 429: throw error(429, "GitHub API 请求过多。请稍后重试。");
-        default: throw error(502, "GitHub 暂时无法完成请求。请稍后重新预览。");
+    const attempts = method === "GET" ? 3 : 1;
+    for (let attempt = 1; attempt <= attempts; attempt += 1) {
+      try {
+        response = await fetch(`https://api.github.com${path}`, {
+          method,
+          redirect: "error",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/vnd.github+json",
+            "Content-Type": "application/json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            Connection: "close",
+          },
+          body: body === undefined ? undefined : JSON.stringify(body),
+          signal: AbortSignal.timeout(method === "GET" ? 8_000 : 20_000),
+        });
+        break;
+      } catch (cause) {
+        const temporary = cause.name === "TimeoutError"
+          || transientNetworkErrors.has(cause.cause?.code ?? cause.code);
+        if (attempt === attempts || !temporary) {
+          const message = method === "GET"
+            ? "后台无法连接 GitHub。请确认网络与系统代理可用，再检查仓库。"
+            : "提交时与 GitHub 的连接中断。请重新检查仓库与变更，确认远端状态。";
+          throw error(502, message);
+        }
+        await new Promise((resolve) => setTimeout(resolve, 350 * attempt));
       }
     }
+
+    if (!response.ok) throw await githubFailure(response, path, method, updatesWorkflow);
 
     try {
       return await response.json();
@@ -79,6 +167,19 @@ function createClient(token) {
       throw error(502, "GitHub 返回了无法读取的响应。请重新预览以核对仓库状态。");
     }
   };
+}
+
+export async function verifyGitHubAccount(token, repository) {
+  const [owner] = normalizeRepository(repository).split("/");
+  const account = await createClient(token)("/user");
+  const login = account?.login;
+  if (typeof login !== "string" || !/^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/.test(login)) {
+    throw error(502, "GitHub 返回了无效的登录账号。请重新登录后重试。");
+  }
+  if (login.toLowerCase() !== owner.toLowerCase()) {
+    throw error(403, `本机 GitHub 登录账号为 ${login}，与仓库所有者 ${owner} 不一致。请切换本机登录账号，或使用有权访问仓库的令牌。`);
+  }
+  return login;
 }
 
 function referencedUploads(value, result = new Set()) {
@@ -107,8 +208,11 @@ async function collectProject(projectRoot) {
   async function add(path, stats) {
     if (!stats.isFile()) throw error(400, `发布源需要常规文件：${path}`);
     if (stats.size > maxFileSize) throw error(413, `发布文件超过 8 MiB：${path}`);
-    const contents = await readFile(join(projectRoot, path));
-    if (contents.length > maxFileSize) throw error(413, `发布文件超过 8 MiB：${path}`);
+    const source = await readFile(join(projectRoot, path));
+    if (source.length > maxFileSize) throw error(413, `发布文件超过 8 MiB：${path}`);
+    const contents = path === ".gitignore" || textExtension.test(path)
+      ? Buffer.from(source.toString("utf8").replace(/\r\n/g, "\n"))
+      : source;
     totalSize += contents.length;
     if (files.length >= maxFiles || totalSize > maxTotalSize) {
       throw error(413, "发布源超过文件数量或总大小限制。");
@@ -176,15 +280,7 @@ function requireSha(sha) {
 
 async function readBranch(client, apiPath, branch) {
   const ref = branch.split("/").map(encodeURIComponent).join("/");
-  let result;
-  try {
-    result = await client(`${apiPath}/git/ref/heads/${ref}`);
-  } catch (cause) {
-    if (cause.status === 404 || cause.status === 409) {
-      throw error(409, "目标仓库需要已有一次提交的默认分支。请用 README 初始化仓库后再预览。");
-    }
-    throw cause;
-  }
+  const result = await client(`${apiPath}/git/ref/heads/${ref}`);
   if (result.ref !== `refs/heads/${branch}` || result.object?.type !== "commit") {
     throw error(409, "GitHub 未返回目标仓库的默认分支。请重新预览。");
   }
@@ -199,7 +295,7 @@ async function remoteState(client, repository) {
   if (metadata.archived || metadata.disabled) throw error(409, "目标仓库当前无法写入。");
   if (metadata.permissions?.push === false) throw error(403, "当前账号没有该 GitHub 仓库的写入权限。");
   const branch = metadata.default_branch;
-  if (typeof branch !== "string" || !branch) throw error(409, "目标 GitHub 仓库没有默认分支。");
+  if (typeof branch !== "string" || !branch) throw error(409, "目标 GitHub 仓库没有默认分支。空仓库可先用 README 初始化。");
   const { ref, sha: baseSha } = await readBranch(client, apiPath, branch);
   const commit = await client(`${apiPath}/git/commits/${baseSha}`);
   const baseTree = requireSha(commit.tree?.sha);
@@ -289,6 +385,7 @@ export async function publishProject(projectRoot, { repository, token, baseSha, 
   }
   if (state.changes.length === 0) throw error(409, "GitHub 仓库已包含这份网站内容，无需上传。");
 
+  const updatesWorkflow = state.changes.some(({ path }) => path.startsWith(".github/workflows/"));
   const tree = [];
   const blobShas = new Set([...state.paths.values()].filter(({ type }) => type === "blob").map(({ sha }) => sha));
   for (const file of state.changes) {
@@ -305,6 +402,7 @@ export async function publishProject(projectRoot, { repository, token, baseSha, 
 
   const nextTree = await client(`${state.apiPath}/git/trees`, {
     method: "POST",
+    updatesWorkflow,
     body: { base_tree: state.baseTree, tree },
   });
   const commit = await client(`${state.apiPath}/git/commits`, {
@@ -319,6 +417,7 @@ export async function publishProject(projectRoot, { repository, token, baseSha, 
   }
   await client(`${state.apiPath}/git/refs/heads/${state.ref}`, {
     method: "PATCH",
+    updatesWorkflow,
     body: { sha: commitSha, force: false },
   });
 

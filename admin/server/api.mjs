@@ -3,6 +3,7 @@ import { mkdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/
 import { dirname, extname, isAbsolute, join, relative } from "node:path";
 import { validateSiteContent } from "../../src/data/validate.ts";
 import { preparePublish, publishProject } from "./github.mjs";
+import { githubCredentials } from "./github-auth.mjs";
 
 const maxUpload = 8 * 1024 * 1024;
 const maxContent = 2 * 1024 * 1024;
@@ -135,12 +136,6 @@ async function verifyAssets(publicRoot, content) {
 }
 
 
-function tokenFrom(request) {
-  const token = /^Bearer ([a-zA-Z0-9_\-]{10,512})$/.exec(request.headers.authorization ?? "")?.[1];
-  if (!token) throw fail(401, "请输入此仓库的 GitHub 访问令牌。");
-  return token;
-}
-
 export function registerAdminApi(projectRoot, port) {
   const host = `127.0.0.1:${port}`;
   const origin = `http://${host}`;
@@ -220,15 +215,16 @@ export function registerAdminApi(projectRoot, port) {
       }
 
       if (request.method === "POST" && url.pathname === "/api/github/check") {
-        const token = tokenFrom(request);
-        const { repository } = await readJson(request, 4096);
-        return json(response, 200, await preparePublish(projectRoot, { repository, token }));
+        const body = await readJson(request, 4096);
+        const { repository, token, login } = await githubCredentials(request, body);
+        const plan = await preparePublish(projectRoot, { repository, token });
+        return json(response, 200, { ...plan, login });
       }
 
       if (request.method === "POST" && url.pathname === "/api/github/publish") {
-        const token = tokenFrom(request);
-        const { repository, baseSha, snapshot } = await readJson(request, 4096);
-        const result = await serialize(() => publishProject(projectRoot, { repository, token, baseSha, snapshot }));
+        const body = await readJson(request, 4096);
+        const { repository, token } = await githubCredentials(request, body);
+        const result = await serialize(() => publishProject(projectRoot, { repository, token, baseSha: body.baseSha, snapshot: body.snapshot }));
         return json(response, 200, result);
       }
 

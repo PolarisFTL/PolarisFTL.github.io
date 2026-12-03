@@ -1,15 +1,23 @@
 import { useState, type FormEvent } from "react";
-import { request, type PublishPlan, type PublishResult } from "./api";
+import { request, type PublishAuthentication, type PublishPlan, type PublishResult } from "./api";
+
+type AuthMode = PublishAuthentication["mode"];
 
 export function GitHubPublish({ dirty, revision, siteUrl }: { dirty: boolean; revision: string; siteUrl: string }) {
   const [repository, setRepository] = useState("PolarisFTL/PolarisFTL.github.io");
+  const [authMode, setAuthMode] = useState<AuthMode>("local");
   const [token, setToken] = useState("");
-  const [checked, setChecked] = useState<{ plan: PublishPlan; revision: string }>();
+  const [checked, setChecked] = useState<{ plan: PublishPlan; revision: string; authMode: AuthMode }>();
   const [result, setResult] = useState<PublishResult>();
   const [busy, setBusy] = useState<"checking" | "publishing">();
   const [error, setError] = useState("");
   const [confirmed, setConfirmed] = useState(false);
-  const plan = checked?.revision === revision && !dirty ? checked.plan : undefined;
+  const plan = checked?.revision === revision && checked.authMode === authMode && !dirty ? checked.plan : undefined;
+  const authentication: PublishAuthentication = authMode === "token"
+    ? { mode: "token", token: token.trim() }
+    : { mode: "local" };
+  const canCheck = !dirty && !busy && Boolean(repository.trim())
+    && (authentication.mode === "local" || Boolean(authentication.token));
 
   function resetPreview() {
     setChecked(undefined);
@@ -18,9 +26,15 @@ export function GitHubPublish({ dirty, revision, siteUrl }: { dirty: boolean; re
     setError("");
   }
 
+  function changeAuthMode(next: AuthMode) {
+    setAuthMode(next);
+    setToken("");
+    resetPreview();
+  }
+
   async function check(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (dirty || busy || !token.trim()) return;
+    if (!canCheck) return;
     resetPreview();
     setBusy("checking");
 
@@ -28,9 +42,9 @@ export function GitHubPublish({ dirty, revision, siteUrl }: { dirty: boolean; re
       const plan = await request<PublishPlan>("github/check", {
         method: "POST",
         body: { repository: repository.trim() },
-        token: token.trim(),
+        authentication,
       });
-      setChecked({ plan, revision });
+      setChecked({ plan, revision, authMode });
     } catch (error) {
       setError(error instanceof Error ? error.message : "无法连接 GitHub。");
     } finally {
@@ -39,7 +53,7 @@ export function GitHubPublish({ dirty, revision, siteUrl }: { dirty: boolean; re
   }
 
   async function publish() {
-    if (!plan || !confirmed || busy || !plan.files.length) return;
+    if (!plan || !confirmed || !canCheck || !plan.files.length) return;
     setBusy("publishing");
     setError("");
 
@@ -47,7 +61,7 @@ export function GitHubPublish({ dirty, revision, siteUrl }: { dirty: boolean; re
       const published = await request<PublishResult>("github/publish", {
         method: "POST",
         body: { repository: plan.repository, baseSha: plan.baseSha, snapshot: plan.snapshot },
-        token: token.trim(),
+        authentication,
       });
       setResult(published);
       setChecked(undefined);
@@ -76,22 +90,40 @@ export function GitHubPublish({ dirty, revision, siteUrl }: { dirty: boolean; re
             <small>格式为 owner/repository</small>
           </label>
           <label className="editor-field">
-            <span>GitHub 访问令牌</span>
-            <input type="password" value={token} onChange={(event) => { setToken(event.target.value); resetPreview(); }} required autoComplete="off" disabled={Boolean(busy)} />
-            <small>仅在当前页面会话使用</small>
+            <span>登录方式</span>
+            <select
+              value={authMode}
+              onChange={(event) => changeAuthMode(event.target.value === "token" ? "token" : "local")}
+              disabled={Boolean(busy)}
+            >
+              <option value="local">使用本机 GitHub 登录</option>
+              <option value="token">使用 GitHub 访问令牌</option>
+            </select>
+            {authMode === "local" && <small>使用这台电脑上已有的 GitHub 登录。</small>}
           </label>
+          {authMode === "token" && (
+            <label className="editor-field editor-wide">
+              <span>GitHub 访问令牌</span>
+              <input type="password" value={token} onChange={(event) => { setToken(event.target.value); resetPreview(); }} required autoComplete="off" disabled={Boolean(busy)} />
+              <small>令牌须授权当前填写的目标仓库，仅在此页面会话使用。</small>
+            </label>
+          )}
         </div>
         <details className="publish-help">
           <summary>首次配置</summary>
           <ol>
-            <li>在 GitHub 为目标仓库创建 Fine-grained token，给 <strong>Contents</strong> 和 <strong>Workflows</strong> 读取和写入权限。</li>
+            {authMode === "token" && (
+              <li>创建 Fine-grained token 时选中当前目标仓库，并为 <strong>Contents</strong> 和 <strong>Workflows</strong> 授予读写权限。</li>
+            )}
             <li>目标仓库需要已有一次提交。空仓库可以先添加 README。</li>
             <li>在仓库 <strong>Settings → Pages</strong> 中将 Source 设为 <strong>GitHub Actions</strong>。提交成功后，可到 Actions 查看网站部署状态。</li>
           </ol>
-          <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">创建访问令牌</a>
+          {authMode === "token" && (
+            <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">创建访问令牌</a>
+          )}
         </details>
         <div className="publish-actions">
-          <button className="admin-button primary" type="submit" disabled={dirty || Boolean(busy) || !token.trim() || !repository.trim()}>{busy === "checking" ? "正在检查…" : "检查仓库与变更"}</button>
+          <button className="admin-button primary" type="submit" disabled={!canCheck}>{busy === "checking" ? "正在检查…" : "检查仓库与变更"}</button>
           {dirty && <p>本地有待保存的修改。</p>}
         </div>
       </form>
@@ -100,7 +132,10 @@ export function GitHubPublish({ dirty, revision, siteUrl }: { dirty: boolean; re
         <section className="admin-panel publish-panel" aria-labelledby="publish-preview">
           <div className="panel-heading">
             <h2 id="publish-preview">变更预览</h2>
-            <p><a href={plan.repositoryUrl} target="_blank" rel="noopener noreferrer">{plan.repository}</a> · <code>{plan.branch}</code></p>
+            <p>
+              <a href={plan.repositoryUrl} target="_blank" rel="noopener noreferrer">{plan.repository}</a> · <code>{plan.branch}</code>
+              {authMode === "local" && plan.login && <> · GitHub 账号 <strong>{plan.login}</strong></>}
+            </p>
           </div>
           {plan.siteUrl && plan.siteUrl.replace(/\/$/, "") !== siteUrl.replace(/\/$/, "") && (
             <p className="admin-alert">此仓库的 Pages 地址为 {plan.siteUrl}。如需在那里正式发布，请在个人资料中核对主页 URL。</p>
@@ -116,7 +151,7 @@ export function GitHubPublish({ dirty, revision, siteUrl }: { dirty: boolean; re
                 <input type="checkbox" checked={confirmed} disabled={Boolean(busy)} onChange={(event) => setConfirmed(event.target.checked)} />
                 <span>确认向此仓库的默认分支提交以上文件。</span>
               </label>
-              <button className="admin-button primary" type="button" onClick={publish} disabled={!confirmed || Boolean(busy)}>{busy === "publishing" ? "正在提交…" : "上传到 GitHub"}</button>
+              <button className="admin-button primary" type="button" onClick={publish} disabled={!confirmed || !canCheck}>{busy === "publishing" ? "正在提交…" : "上传到 GitHub"}</button>
             </>
           ) : <p className="publish-empty" role="status">此仓库已包含本地版本。</p>}
         </section>

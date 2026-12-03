@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { registerAdminApi } from "./admin/server/api.mjs";
+import { configureGitHubNetwork } from "./admin/server/github-network.mjs";
 
 const projectRoot = dirname(fileURLToPath(import.meta.url));
 const adminRoot = join(projectRoot, "admin");
@@ -14,6 +15,8 @@ export default defineConfig({
   plugins: [react(), {
     name: "local-homepage-admin",
     configureServer(server) {
+      const restoreNetwork = configureGitHubNetwork();
+      if (restoreNetwork) server.httpServer?.once("close", restoreNetwork);
       server.middlewares.use(registerAdminApi(projectRoot, port));
     },
   }],

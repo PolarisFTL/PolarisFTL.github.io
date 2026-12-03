@@ -14,9 +14,7 @@
     "email": "polarisftl123@gmail.com",
     "motto": "山高路远，看世界，也找自己！",
     "bio": [
-      "I am a Ph.D. student in computer vision at Jilin University. I completed my master’s studies at Guilin University of Electronic Technology and earned a bachelor’s degree in software engineering and a second bachelor’s degree in applied psychology at Luoyang Normal University.",
-      "My research began with remote sensing object detection as an undergraduate and shifted to adverse-weather object detection during my master’s. My doctoral work focuses on multimodal object detection, particularly RGB–thermal (RGB-T) detection and reliable visual perception under degraded conditions. I am also interested in aerial object detection and physics-guided visual representation learning.",
-      "My hobbies include cycling 🏍️, photography 📷, reading 📖, and playing badminton 🏸."
+      "I am a Ph.D. student in computer vision at Jilin University and earned a bachelor’s degree in software engineering and a second bachelor’s degree in applied psychology at Luoyang Normal University. My research began with remote sensing object detection as an undergraduate and shifted to adverse-weather object detection during my master’s. My doctoral work focuses on multimodal object detection, particularly RGB-T detection and reliable visual perception under degraded conditions. I am also interested in aerial object detection and physics-guided visual representation learning. My hobbies include cycling 🏍️, photography 📷, reading 📖, and playing badminton 🏸."
     ],
     "links": [
       {
@@ -203,12 +201,6 @@
       "lead": "C2FXNet",
       "text": "appeared in the ACM Multimedia 2026 proceedings.",
       "publicationId": "c2fxnet"
-    },
-    {
-      "date": "2025-07",
-      "lead": "Our paper on nighttime image enhancement",
-      "text": "was accepted by Knowledge-Based Systems.",
-      "publicationId": "psfm"
     },
     {
       "date": "2025-04",
