@@ -47,7 +47,6 @@
         "Bolun Li",
         "Haoxiang Lu"
       ],
-      "authorNote": "Tianle Fang and Zhenbing Liu contributed equally.",
       "category": "conference",
       "venue": "ACM International Conference on Multimedia",
       "abbreviation": "ACM MM",
@@ -68,7 +67,7 @@
           "href": "https://github.com/PolarisFTL/C2FXNet"
         }
       ],
-      "bibtex": "@inproceedings{fang2026c2fxnet,\n  title = {{C2FXNet}: Coarse-to-Fine Scene Expert for Unified Object Detection across Adverse Weather},\n  author = {Fang, Tianle and Liu, Zhenbing and Yin, Chong and Li, Bolun and Lu, Haoxiang},\n  booktitle = {Proceedings of the 34th ACM International Conference on Multimedia},\n  publisher = {Association for Computing Machinery},\n  year = {2026},\n  doi = {10.1145/3767308.3834979}\n}"
+      "bibtex": "@inproceedings{fang2026c2fxnet,\n  author    = {Fang, Tianle and Liu, Zhenbing and Yin, Chong and\n               Li, Bolun and Lu, Haoxiang},\n  title     = {{C2FXNet}: Coarse-to-Fine Scene Expert for Unified\n               Object Detection across Adverse Weather},\n  booktitle = {Proceedings of the 34th ACM International Conference\n               on Multimedia},\n  pages     = {1890--1899},\n  year      = {2026},\n  publisher = {ACM},\n  doi       = {10.1145/3767308.3834979}\n}"
     },
     {
       "id": "rdfnet",
@@ -193,19 +192,19 @@
     {
       "date": "2026-11",
       "lead": "TP-UOD",
-      "text": "was accepted by IEEE Transactions on Geoscience and Remote Sensing.",
+      "text": "was accepted by TGRS.",
       "publicationId": "tp-uod"
     },
     {
       "date": "2026-11",
       "lead": "C2FXNet",
-      "text": "appeared in the ACM Multimedia 2026 proceedings.",
+      "text": "appeared in the ACM MM 2026.",
       "publicationId": "c2fxnet"
     },
     {
       "date": "2025-04",
       "lead": "MASFNet",
-      "text": "was published online by IEEE Transactions on Geoscience and Remote Sensing.",
+      "text": "was published online by TGRS.",
       "publicationId": "masfnet"
     },
     {
@@ -268,33 +267,27 @@
       "title": "Conference Reviewer",
       "items": [
         {
-          "name": "IEEE/CVF Conference on Computer Vision and Pattern Recognition",
-          "abbreviation": "CVPR",
+          "name": "CVPR",
           "years": "2026, 2027"
         },
         {
-          "name": "AAAI Conference on Artificial Intelligence",
-          "abbreviation": "AAAI",
+          "name": "AAAI",
           "years": "2026, 2027"
         },
         {
-          "name": "ACM International Conference on Multimedia",
-          "abbreviation": "ACM MM",
+          "name": "ACM MM",
           "years": "2026"
         },
         {
-          "name": "IEEE International Conference on Multimedia & Expo",
-          "abbreviation": "ICME",
+          "name": "ICME",
           "years": "2025, 2026"
         },
         {
-          "name": "IEEE International Conference on Acoustics, Speech and Signal Processing",
-          "abbreviation": "ICASSP",
+          "name": "ICASSP",
           "years": "2027"
         },
         {
-          "name": "International Conference on Intelligent Computing",
-          "abbreviation": "ICIC",
+          "name": "ICIC",
           "years": "2025"
         }
       ]
@@ -303,24 +296,19 @@
       "title": "Journal Reviewer",
       "items": [
         {
-          "name": "IEEE Transactions on Circuits and Systems for Video Technology",
-          "abbreviation": "IEEE TCSVT"
+          "name": "IEEE TCSVT"
         },
         {
-          "name": "IEEE Transactions on Consumer Electronics",
-          "abbreviation": "IEEE TCE"
+          "name": "IEEE TCE"
         },
         {
-          "name": "ACM Transactions on Multimedia Computing, Communications, and Applications",
-          "abbreviation": "ACM TOMM"
+          "name": "ACM TOMM"
         },
         {
-          "name": "Knowledge-Based Systems",
-          "abbreviation": "KBS"
+          "name": "KBS"
         },
         {
-          "name": "Image and Vision Computing",
-          "abbreviation": "IVC"
+          "name": "IVC"
         }
       ]
     }
