@@ -1,0 +1,336 @@
+{
+  "profile": {
+    "name": "Tianle Fang",
+    "nameChinese": "方天乐",
+    "position": "Ph.D. Student",
+    "affiliation": "Jilin University",
+    "field": "Computer Vision",
+    "portrait": {
+      "src": "images/profile/icon.webp",
+      "alt": "Portrait of Tianle Fang",
+      "width": 427,
+      "height": 414
+    },
+    "email": "polarisftl123@gmail.com",
+    "motto": "山高路远，看世界，也找自己！",
+    "bio": [
+      "I am a Ph.D. student in computer vision at Jilin University. I completed my master’s studies at Guilin University of Electronic Technology and earned a bachelor’s degree in software engineering and a second bachelor’s degree in applied psychology at Luoyang Normal University.",
+      "My research began with remote sensing object detection as an undergraduate and shifted to adverse-weather object detection during my master’s. My doctoral work focuses on multimodal object detection, particularly RGB–thermal (RGB-T) detection and reliable visual perception under degraded conditions. I am also interested in aerial object detection and physics-guided visual representation learning.",
+      "My hobbies include cycling 🏍️, photography 📷, reading 📖, and playing badminton 🏸."
+    ],
+    "links": [
+      {
+        "label": "Google Scholar",
+        "icon": "scholar",
+        "href": "https://scholar.google.com/citations?user=rORF0xQAAAAJ&hl=en"
+      },
+      {
+        "label": "GitHub",
+        "icon": "github",
+        "href": "https://github.com/PolarisFTL"
+      },
+      {
+        "label": "ORCID",
+        "icon": "orcid",
+        "href": "https://orcid.org/0009-0007-2461-6685"
+      }
+    ],
+    "siteUrl": "https://polarisftl.github.io/",
+    "copyrightYear": 2026
+  },
+  "publications": [
+    {
+      "id": "c2fxnet",
+      "title": "C2FXNet: Coarse-to-Fine Scene Expert for Unified Object Detection across Adverse Weather",
+      "authors": [
+        "Tianle Fang",
+        "Zhenbing Liu",
+        "Chong Yin",
+        "Bolun Li",
+        "Haoxiang Lu"
+      ],
+      "authorNote": "Tianle Fang and Zhenbing Liu contributed equally.",
+      "category": "conference",
+      "venue": "ACM International Conference on Multimedia",
+      "abbreviation": "ACM MM",
+      "year": 2026,
+      "status": "Poster",
+      "image": {
+        "src": "images/publications/c2fxnet.webp",
+        "full": "images/publications/c2fxnet-full.webp",
+        "alt": "Overview of the C2FXNet architecture for scene-guided detection under adverse weather"
+      },
+      "links": [
+        {
+          "label": "Paper",
+          "href": "https://arxiv.org/pdf/2609.25693"
+        },
+        {
+          "label": "Repository",
+          "href": "https://github.com/PolarisFTL/C2FXNet"
+        }
+      ],
+      "bibtex": "@inproceedings{fang2026c2fxnet,\n  title = {{C2FXNet}: Coarse-to-Fine Scene Expert for Unified Object Detection across Adverse Weather},\n  author = {Fang, Tianle and Liu, Zhenbing and Yin, Chong and Li, Bolun and Lu, Haoxiang},\n  booktitle = {Proceedings of the 34th ACM International Conference on Multimedia},\n  publisher = {Association for Computing Machinery},\n  year = {2026},\n  doi = {10.1145/3767308.3834979}\n}"
+    },
+    {
+      "id": "rdfnet",
+      "title": "RDFNet: Real-time Object Detection Framework for Foggy Scenes",
+      "authors": [
+        "Tianle Fang",
+        "Zhenbing Liu",
+        "Yutao Tang",
+        "Yingxin Huang",
+        "Haoxiang Lu",
+        "Chuangtao Zheng"
+      ],
+      "category": "conference",
+      "venue": "IEEE International Conference on Multimedia and Expo",
+      "abbreviation": "ICME",
+      "year": 2025,
+      "status": "Oral",
+      "image": {
+        "src": "images/publications/rdfnet.webp",
+        "full": "images/publications/rdfnet-full.webp",
+        "alt": "Overview of the RDFNet architecture for object detection in foggy scenes"
+      },
+      "links": [
+        {
+          "label": "Paper",
+          "href": "https://ieeexplore.ieee.org/document/11209981"
+        },
+        {
+          "label": "Code",
+          "href": "https://github.com/PolarisFTL/RDFNet"
+        }
+      ],
+      "bibtex": "@inproceedings{fang2025rdfnet,\n  title = {{RDFNet}: Real-time Object Detection Framework for Foggy Scenes},\n  author = {Fang, Tianle and Liu, Zhenbing and Tang, Yutao and Huang, Yingxin and Lu, Haoxiang and Zheng, Chuangtao},\n  booktitle = {2025 IEEE International Conference on Multimedia and Expo (ICME)},\n  year = {2025},\n  pages = {1--6},\n  doi = {10.1109/ICME59968.2025.11209981}\n}"
+    },
+    {
+      "id": "tp-uod",
+      "title": "TP-UOD: Scene-Aware Text Prompt Feature Purification for Underwater Object Detection",
+      "authors": [
+        "Zhenbing Liu",
+        "Chuangtao Zheng",
+        "Weidong Zhang",
+        "Tianle Fang",
+        "Chong Yin",
+        "Haoxiang Lu"
+      ],
+      "category": "journal",
+      "venue": "IEEE Transactions on Geoscience and Remote Sensing",
+      "abbreviation": "TGRS",
+      "status": "Accepted",
+      "image": {
+        "src": "images/publications/tp-uod.webp",
+        "full": "images/publications/tp-uod-full.webp",
+        "alt": "Overview of the TP-UOD framework for text-guided feature purification in underwater object detection"
+      },
+      "links": [
+        {
+          "label": "Repository",
+          "href": "https://github.com/zhengCT-CV/TP-UOD"
+        }
+      ]
+    },
+    {
+      "id": "masfnet",
+      "title": "MASFNet: Multiscale Adaptive Sampling Fusion Network for Object Detection in Adverse Weather",
+      "authors": [
+        "Zhenbing Liu",
+        "Tianle Fang",
+        "Haoxiang Lu",
+        "Weidong Zhang",
+        "Rushi Lan"
+      ],
+      "category": "journal",
+      "venue": "IEEE Transactions on Geoscience and Remote Sensing",
+      "abbreviation": "TGRS",
+      "year": 2025,
+      "image": {
+        "src": "images/publications/masfnet.webp",
+        "full": "images/publications/masfnet-full.webp",
+        "alt": "Overview of the MASFNet architecture for adaptive enhancement and multiscale feature fusion"
+      },
+      "links": [
+        {
+          "label": "Paper",
+          "href": "https://ieeexplore.ieee.org/document/10955257"
+        },
+        {
+          "label": "Code",
+          "href": "https://github.com/PolarisFTL/MASFNet"
+        }
+      ],
+      "bibtex": "@article{liu2025masfnet,\n  title = {{MASFNet}: Multiscale Adaptive Sampling Fusion Network for Object Detection in Adverse Weather},\n  author = {Liu, Zhenbing and Fang, Tianle and Lu, Haoxiang and Zhang, Weidong and Lan, Rushi},\n  journal = {IEEE Transactions on Geoscience and Remote Sensing},\n  year = {2025},\n  volume = {63},\n  pages = {1--15},\n  doi = {10.1109/TGRS.2025.3558541}\n}"
+    },
+    {
+      "id": "psfm",
+      "title": "Perceptual stretch and multi-feature fusion for enhancing nighttime images",
+      "authors": [
+        "Haoxiang Lu",
+        "Tianle Fang",
+        "Zhenbing Liu",
+        "Weidong Zhang",
+        "Rushi Lan"
+      ],
+      "category": "journal",
+      "venue": "Knowledge-Based Systems",
+      "abbreviation": "KBS",
+      "year": 2025,
+      "image": {
+        "src": "images/publications/psfm.webp",
+        "full": "images/publications/psfm-full.webp",
+        "alt": "Overview of the PSMF pipeline for nighttime image enhancement"
+      },
+      "links": [
+        {
+          "label": "Paper",
+          "href": "https://www.sciencedirect.com/science/article/pii/S0950705125011189"
+        }
+      ],
+      "bibtex": "@article{lu2025psmf,\n  title = {Perceptual stretch and multi-feature fusion for enhancing nighttime images},\n  author = {Lu, Haoxiang and Fang, Tianle and Liu, Zhenbing and Zhang, Weidong and Lan, Rushi},\n  journal = {Knowledge-Based Systems},\n  year = {2025},\n  volume = {327},\n  pages = {114073},\n  doi = {10.1016/j.knosys.2025.114073}\n}"
+    }
+  ],
+  "news": [
+    {
+      "date": "2026-11",
+      "lead": "TP-UOD",
+      "text": "was accepted by IEEE Transactions on Geoscience and Remote Sensing.",
+      "publicationId": "tp-uod"
+    },
+    {
+      "date": "2026-11",
+      "lead": "C2FXNet",
+      "text": "appeared in the ACM Multimedia 2026 proceedings.",
+      "publicationId": "c2fxnet"
+    },
+    {
+      "date": "2025-07",
+      "lead": "Our paper on nighttime image enhancement",
+      "text": "was accepted by Knowledge-Based Systems.",
+      "publicationId": "psfm"
+    },
+    {
+      "date": "2025-04",
+      "lead": "MASFNet",
+      "text": "was published online by IEEE Transactions on Geoscience and Remote Sensing.",
+      "publicationId": "masfnet"
+    },
+    {
+      "date": "2025-03",
+      "lead": "RDFNet",
+      "text": "was accepted to IEEE ICME 2025.",
+      "publicationId": "rdfnet"
+    }
+  ],
+  "education": [
+    {
+      "id": "jilin",
+      "school": "Jilin University",
+      "dateLabel": "2026.09 – Present",
+      "start": "2026-09",
+      "details": [
+        "Ph.D. Student",
+        "College of Computer Science and Technology",
+        "National College of Excellence in Engineering"
+      ]
+    },
+    {
+      "id": "guilin",
+      "school": "Guilin University of Electronic Technology",
+      "details": [
+        "Master’s degree",
+        "School of Computer and Information Security"
+      ]
+    },
+    {
+      "id": "luoyang",
+      "school": "Luoyang Normal University",
+      "dateLabel": "2019.09 – 2023.06",
+      "start": "2019-09",
+      "end": "2023-06",
+      "details": [
+        "Bachelor of Engineering in Software Engineering",
+        "Bachelor of Science in Applied Psychology (second bachelor’s degree)"
+      ]
+    }
+  ],
+  "awards": [
+    {
+      "date": "2026-06",
+      "title": "Bank of China Scholarship",
+      "detail": "Guilin University of Electronic Technology"
+    },
+    {
+      "date": "2025-10",
+      "title": "Graduate National Scholarship"
+    },
+    {
+      "date": "2025-05",
+      "title": "Student Travel Award",
+      "detail": "ICME 2025"
+    }
+  ],
+  "services": [
+    {
+      "title": "Conference Reviewer",
+      "items": [
+        {
+          "name": "IEEE/CVF Conference on Computer Vision and Pattern Recognition",
+          "abbreviation": "CVPR",
+          "years": "2026, 2027"
+        },
+        {
+          "name": "AAAI Conference on Artificial Intelligence",
+          "abbreviation": "AAAI",
+          "years": "2026, 2027"
+        },
+        {
+          "name": "ACM International Conference on Multimedia",
+          "abbreviation": "ACM MM",
+          "years": "2026"
+        },
+        {
+          "name": "IEEE International Conference on Multimedia & Expo",
+          "abbreviation": "ICME",
+          "years": "2025, 2026"
+        },
+        {
+          "name": "IEEE International Conference on Acoustics, Speech and Signal Processing",
+          "abbreviation": "ICASSP",
+          "years": "2027"
+        },
+        {
+          "name": "International Conference on Intelligent Computing",
+          "abbreviation": "ICIC",
+          "years": "2025"
+        }
+      ]
+    },
+    {
+      "title": "Journal Reviewer",
+      "items": [
+        {
+          "name": "IEEE Transactions on Circuits and Systems for Video Technology",
+          "abbreviation": "IEEE TCSVT"
+        },
+        {
+          "name": "IEEE Transactions on Consumer Electronics",
+          "abbreviation": "IEEE TCE"
+        },
+        {
+          "name": "ACM Transactions on Multimedia Computing, Communications, and Applications",
+          "abbreviation": "ACM TOMM"
+        },
+        {
+          "name": "Knowledge-Based Systems",
+          "abbreviation": "KBS"
+        },
+        {
+          "name": "Image and Vision Computing",
+          "abbreviation": "IVC"
+        }
+      ]
+    }
+  ]
+}
