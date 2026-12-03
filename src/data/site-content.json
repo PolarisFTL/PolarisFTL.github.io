@@ -228,14 +228,6 @@
       ]
     },
     {
-      "id": "guilin",
-      "school": "Guilin University of Electronic Technology",
-      "details": [
-        "Master’s degree",
-        "School of Computer and Information Security"
-      ]
-    },
-    {
       "id": "luoyang",
       "school": "Luoyang Normal University",
       "dateLabel": "2019.09 – 2023.06",
@@ -245,6 +237,16 @@
         "Bachelor of Engineering in Software Engineering",
         "Bachelor of Science in Applied Psychology (second bachelor’s degree)"
       ]
+    },
+    {
+      "id": "education-1",
+      "school": "Electronics factory",
+      "details": [
+        "Kunshan, China"
+      ],
+      "start": "2018-06",
+      "end": "2018-08",
+      "dateLabel": "2018.06 – 2018.08"
     }
   ],
   "awards": [
