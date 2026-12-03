@@ -14,7 +14,8 @@
     "email": "polarisftl123@gmail.com",
     "motto": "山高路远，看世界，也找自己！",
     "bio": [
-      "I am a Ph.D. student in computer vision at Jilin University and earned a bachelor’s degree in software engineering and a second bachelor’s degree in applied psychology at Luoyang Normal University. My research began with remote sensing object detection as an undergraduate and shifted to adverse-weather object detection during my master’s. My doctoral work focuses on multimodal object detection, particularly RGB-T detection and reliable visual perception under degraded conditions. I am also interested in aerial object detection and physics-guided visual representation learning. My hobbies include cycling 🏍️, photography 📷, reading 📖, and playing badminton 🏸."
+      "I am a Ph.D. student in computer vision at Jilin University and earned a bachelor’s degree in software engineering and a second bachelor’s degree in applied psychology at Luoyang Normal University. My research began with remote sensing object detection as an undergraduate and shifted to adverse-weather object detection during my master’s. My doctoral work focuses on multimodal object detection, particularly RGB-T detection and reliable visual perception under degraded conditions. I am also interested in aerial object detection and physics-guided visual representation learning. My hobbies include cycling 🏍️, photography 📷, reading 📖, and playing badminton 🏸.",
+      "吉林大学计算机视觉方向博士研究生，本科毕业于洛阳师范学院，获软件工程学士学位与应用心理学学士学位。本科阶段的研究从遥感目标检测起步，硕士阶段转向恶劣天气下的目标检测；博士阶段聚焦多模态目标检测，尤其是 RGB-T 检测与退化条件下的可靠视觉感知。此外，我还对遥感目标检测和物理引导的视觉表征学习感兴趣。业余爱好包括骑行 🏍️、摄影 📷、阅读 📖 和打羽毛球 🏸"
     ],
     "links": [
       {
@@ -192,25 +193,25 @@
     {
       "date": "2026-11",
       "lead": "TP-UOD",
-      "text": "was accepted by TGRS.",
+      "text": "was accepted by TGRS. Congratulations to Chuangtao! 🎉",
       "publicationId": "tp-uod"
     },
     {
-      "date": "2026-11",
+      "date": "2026-07",
       "lead": "C2FXNet",
-      "text": "appeared in the ACM MM 2026.",
+      "text": "was accepted by ACM MM 2026! 🎉",
       "publicationId": "c2fxnet"
     },
     {
       "date": "2025-04",
       "lead": "MASFNet",
-      "text": "was published online by TGRS.",
+      "text": "was accepted by TGRS! 🎉",
       "publicationId": "masfnet"
     },
     {
       "date": "2025-03",
       "lead": "RDFNet",
-      "text": "was accepted to IEEE ICME 2025.",
+      "text": "was accepted by ICME 2025! 🎉",
       "publicationId": "rdfnet"
     }
   ],

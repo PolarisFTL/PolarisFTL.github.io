@@ -25,7 +25,7 @@ img { display: block; max-width: 100%; }
 :focus-visible { outline: 2px solid var(--navy); outline-offset: 4px; }
 [id] { scroll-margin-top: calc(var(--header-height) + 18px); }
 
-.site-width { width: min(1056px, calc(100% - 68px)); margin-inline: auto; }
+.site-width { width: min(1150px, calc(100% - 68px)); margin-inline: auto; }
 .skip-link { position: fixed; z-index: 10; top: 12px; left: 12px; padding: 8px 14px; background: white; transform: translateY(-150%); }
 .skip-link:focus { transform: none; }
 
@@ -102,7 +102,7 @@ img { display: block; max-width: 100%; }
   box-shadow: 0 0 0 1px var(--line);
 }
 
-.profile-content { max-width: 715px; }
+.profile-content { min-width: 0; }
 .profile-name { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 19px; }
 .profile-name h1 {
   margin: 0;
@@ -125,7 +125,7 @@ img { display: block; max-width: 100%; }
 .profile-motto { margin: 10px 0 15px; padding-inline-start: 9px; border-inline-start: 2px solid #ccdaea; color: var(--navy-dark); font-size: .95rem; }
 
 .biography h2 { margin: 0 0 5px; color: var(--navy-dark); font-size: .93rem; font-weight: 700; }
-.biography p { margin: 0; max-width: 75ch; }
+.biography p { margin: 0; text-align: justify; hyphens: auto; }
 .biography p + p { margin-top: 7px; }
 
 .section { border-top: 1px solid var(--line); padding: 23px 0 27px; }
@@ -293,6 +293,7 @@ img { display: block; max-width: 100%; }
   .site-nav a { min-height: 44px; border-bottom-width: 1px; }
   .profile { padding: 25px 0 21px; }
   .profile { grid-template-columns: 124px minmax(0, 1fr); gap: 20px; }
+  .biography p { text-align: start; hyphens: manual; }
   .section { padding-block: 19px 23px; }
   .section-title { margin-bottom: 9px; }
   .paper { grid-template-columns: minmax(0, 180px) minmax(0, 1fr); gap: 19px; }
