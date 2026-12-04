@@ -1,4 +1,5 @@
 node_modules/
 dist/
+.mac-runtime/
 *.local
 *.log

@@ -64,7 +64,7 @@
           "href": "https://arxiv.org/pdf/2609.25693"
         },
         {
-          "label": "Repository",
+          "label": "Code",
           "href": "https://github.com/PolarisFTL/C2FXNet"
         }
       ],
@@ -117,7 +117,6 @@
       "category": "journal",
       "venue": "IEEE Transactions on Geoscience and Remote Sensing",
       "abbreviation": "TGRS",
-      "status": "Accepted",
       "image": {
         "src": "images/publications/tp-uod.webp",
         "full": "images/publications/tp-uod-full.webp",
@@ -125,10 +124,16 @@
       },
       "links": [
         {
-          "label": "Repository",
+          "label": "Paper",
+          "href": "https://ieeexplore.ieee.org/document/11826071"
+        },
+        {
+          "label": "Code",
           "href": "https://github.com/zhengCT-CV/TP-UOD"
         }
-      ]
+      ],
+      "bibtex": "@ARTICLE{11826071,\n  author={Liu, Zhenbing and Zheng, Chuangtao and Zhang, Weidong and Fang, Tianle and Yin, Chong and Lu, Haoxiang},\n  journal={IEEE Transactions on Geoscience and Remote Sensing}, \n  title={TP-UOD: Scene-Aware Text Prompt Feature Purification for Underwater Object Detection}, \n  year={2026},\n  volume={},\n  number={},\n  pages={1-1},\n  keywords={Object detection;Modeling;Training;Detectors;Prototypes;Signal detection;Educational institutions;Color;Gain;Lighting;Underwater object detection;vision–language models;environmental prompts;prototype learning;feature purification},\n  doi={10.1109/TGRS.2026.3759885}}",
+      "year": 2027
     },
     {
       "id": "masfnet",

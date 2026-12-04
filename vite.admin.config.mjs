@@ -12,6 +12,7 @@ const port = 5174;
 export default defineConfig({
   root: adminRoot,
   publicDir: false,
+  cacheDir: join(projectRoot, "node_modules", ".vite-admin"),
   plugins: [react(), {
     name: "local-homepage-admin",
     configureServer(server) {
