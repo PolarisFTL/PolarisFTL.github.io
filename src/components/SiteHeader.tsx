@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { profile } from "../data/content";
+import { asset } from "../links";
 
 const navigation = [
   { id: "home", label: "Home" },
@@ -61,7 +62,7 @@ export function SiteHeader() {
     }}>
       <div className="site-width header-inner">
         <a className="brand" href="#home" onClick={() => setOpen(false)}>
-          <span className="brand-mark" aria-hidden="true">TF</span>
+          <img className="brand-mark" src={asset("images/profile/scientist.png")} alt="" style={{ objectFit: "contain" }} />
           {profile.name}
         </a>
         <button
