@@ -8,6 +8,7 @@ const rootFiles = [
   "index.html",
   "package.json",
   "pnpm-lock.yaml",
+  "scripts/refresh-visitor-activity.mjs",
   "tsconfig.json",
   "vite.config.ts",
   "vite.admin.config.mjs",
@@ -249,7 +250,7 @@ async function collectProject(projectRoot) {
 
   const root = await lstat(projectRoot);
   if (!root.isDirectory() || root.isSymbolicLink()) throw error(400, "发布源目录无效。");
-  for (const path of [".github", ".github/workflows", "src", "src/data"]) await checkDirectory(path);
+  for (const path of [".github", ".github/workflows", "scripts", "src", "src/data"]) await checkDirectory(path);
   for (const path of rootFiles) await addFile(path);
 
   const data = await addFile(dataPath);
