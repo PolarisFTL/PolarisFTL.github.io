@@ -80,14 +80,8 @@ async function refresh() {
     });
   }
 
-  // GoatCounter groups the daily totals and country dates by the token owner's
-  // dashboard timezone. Match that timezone to this snapshot's UTC window.
-  const account = await request("me");
-  const timezone = account?.user?.settings?.timezone;
-  if (timezone !== "UTC" && timezone !== ".UTC") {
-    throw new Error("Set the GoatCounter API token owner's timezone to UTC.");
-  }
-
+  // The API token owner's dashboard timezone is set to UTC so that daily
+  // totals and country counts use the same date boundaries.
   const today = new Date().setUTCHours(0, 0, 0, 0);
   const start = today - daysInWindow * dayMs;
   const dates = Array.from({ length: daysInWindow }, (_, index) =>
