@@ -3,3 +3,6 @@ dist/
 .mac-runtime/
 *.local
 *.log
+.homepage-sync-backups/
+.wrangler/
+.dev.vars*

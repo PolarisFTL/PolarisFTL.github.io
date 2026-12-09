@@ -9,6 +9,7 @@ on:
       - '.github/workflows/deploy.yml'
       - 'admin/**'
       - 'public/**'
+      - 'scripts/goatcounter-snapshot.mjs'
       - 'scripts/refresh-visitor-activity.mjs'
       - 'src/**'
       - 'index.html'
@@ -46,9 +47,44 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Verify Cloudflare visitor activity
+        id: visitor_activity
+        if: vars.VISITOR_ACTIVITY_URL != ''
+        env:
+          VISITOR_ACTIVITY_URL: ${{ vars.VISITOR_ACTIVITY_URL }}
+        run: |
+          node --input-type=module <<'JS'
+          import { appendFileSync, readFileSync } from "node:fs";
+          try {
+            const endpoint = new URL(process.env.VISITOR_ACTIVITY_URL);
+            if (endpoint.protocol !== "https:" || endpoint.pathname !== "/visitor-activity.json" ||
+                endpoint.username || endpoint.password || endpoint.search || endpoint.hash) throw new Error("Invalid Worker endpoint");
+            const { profile } = JSON.parse(readFileSync("src/data/site-content.json", "utf8"));
+            const origin = new URL(profile.siteUrl).origin;
+            const response = await fetch(endpoint, { headers: { Origin: origin }, redirect: "error", signal: AbortSignal.timeout(10000) });
+            if (!response.ok || response.headers.get("Access-Control-Allow-Origin") !== origin) {
+              throw new Error("Worker returned HTTP " + response.status + " or an unexpected CORS header");
+            }
+            const { through, updatedAt, periodVisitors, dailyVisitors, referrers, countries } = await response.json();
+            const age = Date.now() - Date.parse(updatedAt);
+            const isCount = value => Number.isSafeInteger(value) && value >= 0;
+            const isRanking = rows => Array.isArray(rows) && rows.length <= 3 &&
+              rows.every(row => typeof row?.name === "string" && row.name.trim() && isCount(row.visitors));
+            if (typeof updatedAt !== "string" || !Number.isFinite(age) || age < -60000 || age > 45 * 60000 ||
+                through !== updatedAt.slice(0, 10) || !isCount(periodVisitors) ||
+                !Array.isArray(dailyVisitors) || dailyVisitors.length !== 30 || !dailyVisitors.every(isCount) ||
+                dailyVisitors.reduce((total, count) => total + count, 0) !== periodVisitors ||
+                !isRanking(referrers) || !isRanking(countries)) throw new Error("Worker snapshot is stale or invalid");
+            appendFileSync(process.env.GITHUB_OUTPUT, "url=" + endpoint.href + "\n");
+            console.log("Verified Cloudflare snapshot through " + through + " (" + periodVisitors + " visits), updated " + updatedAt);
+          } catch (error) {
+            console.warn("::warning::Cloudflare verification failed. Pages will publish the same-origin snapshot. " + error.message);
+          }
+          JS
       - run: pnpm build
         env:
           VITE_GOATCOUNTER_SITE: ${{ vars.GOATCOUNTER_SITE }}
+          VITE_VISITOR_ACTIVITY_URL: ${{ steps.visitor_activity.outputs.url }}
       - name: Refresh visitor statistics
         if: vars.GOATCOUNTER_SITE != ''
         continue-on-error: ${{ github.event_name != 'schedule' }}

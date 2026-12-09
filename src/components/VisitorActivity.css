@@ -29,6 +29,7 @@
 .visitor-activity__caption {
   color: #526478;
   font-size: .75rem;
+  font-variant-numeric: tabular-nums;
   line-height: 1.3;
 }
 

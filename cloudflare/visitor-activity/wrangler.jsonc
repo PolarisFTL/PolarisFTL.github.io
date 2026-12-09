@@ -1,0 +1,22 @@
+{
+  "name": "polarisftl-visitor-activity",
+  "main": "index.mjs",
+  "compatibility_date": "2026-12-09",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "GOATCOUNTER_SITE": "polarisftl",
+    "HOMEPAGE_URL": "https://polarisftl.github.io/"
+  },
+  "triggers": {
+    "crons": ["*/10 * * * *"]
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "VISITOR_ACTIVITY", "class_name": "VisitorActivityStore" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["VisitorActivityStore"] }
+  ]
+}

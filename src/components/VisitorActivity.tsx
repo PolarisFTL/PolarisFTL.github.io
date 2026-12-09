@@ -10,7 +10,9 @@ type Activity = {
   referrers: RankedSource[];
   countries: RankedSource[];
   through?: string;
+  updatedAt?: string;
 };
+type Snapshot = Activity & { through: string };
 
 const sample: Activity = {
   periodVisitors: 248,
@@ -35,8 +37,23 @@ const breakdownLabels = { referrers: "Referrers", countries: "Countries" } as co
 const breakdownOptions = ["referrers", "countries"] as const;
 const siteCode = String(import.meta.env.VITE_GOATCOUNTER_SITE ?? "").trim().toLowerCase();
 const analyticsEnabled = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(siteCode);
+const workerEndpoint = parseWorkerEndpoint(String(import.meta.env.VITE_VISITOR_ACTIVITY_URL ?? "").trim());
+const showProductionActivity = analyticsEnabled || Boolean(workerEndpoint);
 const dates = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
+const times = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" });
 const counts = new Intl.NumberFormat("en");
+const dayMs = 86_400_000;
+const refreshMs = 5 * 60_000;
+
+function parseWorkerEndpoint(value: string) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.pathname === "/visitor-activity.json"
+      && url.href === `${url.origin}${url.pathname}` ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 function isCount(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
@@ -44,22 +61,63 @@ function isCount(value: unknown): value is number {
 
 function isRanking(value: unknown): value is RankedSource[] {
   return Array.isArray(value) && value.length <= 3 && value.every((row) => (
-    row && typeof row.name === "string" && row.name.trim().length > 0 && isCount(row.visitors)
-  ));
+    row && typeof row.name === "string" && row.name.length <= 253 && row.name.trim().length > 0
+      && !/[\u0000-\u001f\u007f]/.test(row.name) && isCount(row.visitors)
+  )) && new Set(value.map(({ name }) => name)).size === value.length;
 }
 
-function isSnapshot(value: unknown): value is Activity {
-  if (!value || typeof value !== "object") return false;
+function isDate(value: unknown): value is string {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)
+    && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().startsWith(value);
+}
+
+function isTimestamp(value: unknown): value is string {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?Z$/.test(value)
+    && isDate(value.slice(0, 10)) && Number.isFinite(Date.parse(value));
+}
+
+function parseSnapshot(value: unknown, fromWorker: boolean): Snapshot | undefined {
+  if (!value || typeof value !== "object") return;
   const data = value as Partial<Activity>;
-  return typeof data.through === "string"
-    && /^\d{4}-\d{2}-\d{2}$/.test(data.through)
-    && Number.isFinite(Date.parse(data.through))
-    && isCount(data.periodVisitors)
-    && Array.isArray(data.dailyVisitors)
-    && data.dailyVisitors.length === 30
-    && data.dailyVisitors.every(isCount)
-    && isRanking(data.referrers)
-    && isRanking(data.countries);
+  const { through, updatedAt, periodVisitors, dailyVisitors, referrers, countries } = data;
+  const now = new Date();
+  if (!isDate(through) || through > now.toISOString().slice(0, 10)
+      || !isCount(periodVisitors) || !Array.isArray(dailyVisitors) || dailyVisitors.length !== 30
+      || !dailyVisitors.every(isCount) || !isRanking(referrers) || !isRanking(countries)) return;
+  if (fromWorker && (!isTimestamp(updatedAt) || updatedAt.slice(0, 10) < through || Date.parse(updatedAt) > now.getTime() + refreshMs)) return;
+  return { through, periodVisitors, dailyVisitors, referrers, countries, updatedAt: fromWorker ? updatedAt : undefined };
+}
+
+function compareSnapshots(first: Snapshot, second: Snapshot) {
+  const firstDay = Date.parse(first.through);
+  const secondDay = Date.parse(second.through);
+  // The static snapshot covers its whole final UTC day. A Worker snapshot may cover only part of it.
+  const firstTime = first.updatedAt ? Date.parse(first.updatedAt) : firstDay + dayMs - 1;
+  const secondTime = second.updatedAt ? Date.parse(second.updatedAt) : secondDay + dayMs - 1;
+  return firstDay - secondDay || firstTime - secondTime;
+}
+
+async function fetchSnapshot(url: string, fromWorker: boolean, lifetime: AbortSignal) {
+  if (lifetime.aborted) return;
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  lifetime.addEventListener("abort", abort, { once: true });
+  const timeout = window.setTimeout(abort, 4_000);
+
+  try {
+    const response = await fetch(url, {
+      credentials: "omit",
+      redirect: "error",
+      referrerPolicy: "no-referrer",
+      signal: controller.signal,
+    });
+    if (response.ok) return parseSnapshot(await response.json(), fromWorker);
+  } catch {
+    // A missing or unreachable snapshot is handled by the other source.
+  } finally {
+    window.clearTimeout(timeout);
+    lifetime.removeEventListener("abort", abort);
+  }
 }
 
 function startTracking() {
@@ -143,7 +201,7 @@ function drawTrend(canvas: HTMLCanvasElement, dailyVisitors: number[]) {
 function Trend({ periodVisitors, dailyVisitors, through }: Activity) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const lastDay = through ? new Date(through) : null;
-  const firstDay = lastDay ? new Date(lastDay.getTime() - 29 * 86400000) : null;
+  const firstDay = lastDay ? new Date(lastDay.getTime() - 29 * dayMs) : null;
   const leftLabel = firstDay ? dates.format(firstDay) : "Day 1";
   const rightLabel = lastDay ? dates.format(lastDay) : "Day 30";
   useEffect(() => {
@@ -178,39 +236,63 @@ export function VisitorActivity() {
   const [activity, setActivity] = useState<Activity | null | undefined>(import.meta.env.DEV ? sample : undefined);
 
   useEffect(() => {
-    if (import.meta.env.DEV || !analyticsEnabled) return;
-    startTracking();
+    if (import.meta.env.DEV || !showProductionActivity) return;
+    if (analyticsEnabled) startTracking();
 
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 8000);
-    let active = true;
-    fetch(asset("visitor-activity.json"), { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error("Statistics unavailable");
-        return response.json() as Promise<unknown>;
-      })
-      .then((data) => {
-        if (active) setActivity(isSnapshot(data) ? data : null);
-      })
-      .catch(() => {
-        if (active) setActivity(null);
-      })
-      .finally(() => window.clearTimeout(timeout));
+    const lifetime = new AbortController();
+    let lastStart: number | undefined;
+    let pending = false;
+    let displayed: Snapshot | undefined;
 
+    async function refresh() {
+      const now = performance.now();
+      if (document.visibilityState !== "visible" || pending || lifetime.signal.aborted
+          || (lastStart !== undefined && (!workerEndpoint || now - lastStart < refreshMs))) return;
+
+      lastStart = now;
+      pending = true;
+      try {
+        let newest = workerEndpoint ? await fetchSnapshot(workerEndpoint, true, lifetime.signal) : undefined;
+        if (newest?.through !== new Date().toISOString().slice(0, 10)) {
+          const fallback = await fetchSnapshot(asset("visitor-activity.json"), false, lifetime.signal);
+          if (fallback && (!newest || compareSnapshots(fallback, newest) > 0)) newest = fallback;
+        }
+
+        if (lifetime.signal.aborted) return;
+        if (newest && (!displayed || compareSnapshots(newest, displayed) >= 0)) {
+          displayed = newest;
+          setActivity(newest);
+        } else if (!displayed) {
+          setActivity(null);
+        }
+      } finally {
+        pending = false;
+      }
+    }
+
+    void refresh();
+    document.addEventListener("visibilitychange", refresh);
+    const interval = workerEndpoint ? window.setInterval(refresh, refreshMs) : undefined;
     return () => {
-      active = false;
-      window.clearTimeout(timeout);
-      controller.abort();
+      document.removeEventListener("visibilitychange", refresh);
+      window.clearInterval(interval);
+      lifetime.abort();
     };
   }, []);
 
-  if (!import.meta.env.DEV && !analyticsEnabled) return null;
+  if (!import.meta.env.DEV && !showProductionActivity) return null;
+
+  const updated = activity?.updatedAt ? new Date(activity.updatedAt) : undefined;
 
   return (
     <section className="visitor-activity" aria-labelledby={heading}>
       <header className="visitor-activity__header">
         <h2 id={heading}>Visitor Activity</h2>
-        {activity?.through ? (
+        {updated ? (
+          <time className="visitor-activity__caption" dateTime={activity?.updatedAt}>
+            Updated {dates.format(updated)}, {times.format(updated)} UTC
+          </time>
+        ) : activity?.through ? (
           <time className="visitor-activity__caption" dateTime={activity.through}>
             Through {dates.format(new Date(activity.through))} (UTC)
           </time>
